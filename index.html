@@ -115,6 +115,20 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   .dz-ic svg { width: 24px; height: 24px; }
   .dropzone strong { display: block; font-size: 15px; font-weight: 700; color: #f5e6e2; }
   .dropzone .dz-hint { margin-top: 6px; font-size: 12.5px; color: #ba8f92; }
+  .set-guide { margin: 14px 0 12px; border: 1px solid rgba(219,185,127,.28); border-radius: 12px; background: rgba(219,185,127,.06); padding: 12px 14px 10px; }
+  .sg-head { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; color: #e8cfa0; letter-spacing: .3px; }
+  .sg-head .sg-tog { margin-left: auto; font-size: 10.5px; font-weight: 700; color: #ba8f92; }
+  .sg-item { display: grid; grid-template-columns: 22px 1fr; gap: 0 9px; margin-top: 11px; }
+  .sg-no { width: 20px; height: 20px; border-radius: 6px; background: linear-gradient(140deg, #e8cfa0, #c9a45f); color: #3d1016; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+  .sg-title { font-size: 13px; font-weight: 800; color: #fdf4f2; }
+  .sg-title .sg-cnt { margin-left: 6px; font-size: 10.5px; font-weight: 700; color: #e8cfa0; background: rgba(219,185,127,.16); border: 1px solid rgba(219,185,127,.35); border-radius: 99px; padding: 1px 8px; }
+  .sg-path { margin-top: 5px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11px; color: #ead6d2; }
+  .sg-path span { background: rgba(255,255,255,.06); border: 1px solid rgba(235,175,165,.2); border-radius: 6px; padding: 2px 7px; white-space: nowrap; }
+  .sg-path span.last { color: #f3dc9e; border-color: rgba(219,185,127,.45); background: rgba(219,185,127,.12); font-weight: 700; }
+  .sg-path i { font-style: normal; color: #ba8f92; font-size: 10px; }
+  .sg-note { grid-column: 2; margin-top: 5px; font-size: 11px; color: #ba8f92; line-height: 1.6; }
+  .sg-note b { color: #e0c4c0; font-weight: 700; }
+  .sg-foot { margin-top: 11px; padding-top: 9px; border-top: 1px dashed rgba(235,175,165,.2); font-size: 10.5px; color: #9d7578; line-height: 1.6; }
   .dz-tags { display: flex; justify-content: center; gap: 7px; margin-top: 14px; flex-wrap: wrap; }
   .dz-tag { font-size: 11px; font-weight: 700; color: #eabfb6; background: rgba(230,120,110,.14); border: 1px solid rgba(235,175,165,.22);
     border-radius: 99px; padding: 4px 11px; }
@@ -764,12 +778,25 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         </div>
       </div>
       <div class="up-rule"></div>
+      <div class="set-guide">
+        <div class="sg-head">가져올 파일 · NEIS</div>
+        <div class="sg-item"><span class="sg-no">1</span><div>
+          <div class="sg-title">과목별 세특</div>
+          <div class="sg-path"><span>교과담임</span><i>›</i><span>성적처리</span><i>›</i><span>과목별세부능력및특기사항</span><i>›</i><span class="last">엑셀내려받기</span></div></div>
+          <div class="sg-note">받은 엑셀 파일을 아래에 그대로 올리기</div></div>
+        <div class="sg-item"><span class="sg-no">2</span><div>
+          <div class="sg-title">창의적 체험활동</div>
+          <div class="sg-path"><span>학급담임</span><i>›</i><span>학생생활</span><i>›</i><span>창의적체험활동</span><i>›</i><span>자율 자치활동관리</span><i>›</i><span>학생부자료기록</span><i>›</i><span class="last">엑셀내려받기</span></div></div>
+          <div class="sg-note">받은 엑셀 파일을 아래에 그대로 올리기</div></div>
+        <div class="sg-item"><span class="sg-no">3</span><div>
+          <div class="sg-title">행동특성 및 종합의견</div>
+          <div class="sg-path"><span>학급담임</span><i>›</i><span>학생생활</span><i>›</i><span>행동특성및종합의견</span><i>›</i><span>조회</span><i>›</i><span class="last">엑셀내려받기</span></div></div>
+          <div class="sg-note">받은 엑셀 파일을 아래에 그대로 올리기</div></div>
+        <div class="sg-foot">창체 다이어리에서 내려받은 NEIS 입력 전 엑셀도 함께 올릴 수 있습니다 · 여러 파일을 한 번에 올려도 종류는 자동으로 구분됩니다</div>
+      </div>
       <div class="dropzone" id="dropzone">
         <strong>파일을 끌어다 놓거나 클릭해서 선택</strong>
         <div class="dz-hint">xlsx 여러 개를 한 번에 올릴 수 있습니다</div>
-        <div class="dz-tags">
-          <span class="dz-tag">교과세부능력 특기사항</span><span class="dz-tag">창의적 체험활동</span><span class="dz-tag">행동특성</span><span class="dz-tag dz-diary">NEIS 입력 전 엑셀</span>
-        </div>
         <input type="file" id="file-input" accept=".xlsx,.xls" multiple hidden>
       </div>
       <div id="file-list"></div>
