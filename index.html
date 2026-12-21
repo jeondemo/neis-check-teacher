@@ -129,6 +129,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   .sg-note { grid-column: 2; margin-top: 5px; font-size: 11px; color: #ba8f92; line-height: 1.6; }
   .sg-note b { color: #e0c4c0; font-weight: 700; }
   .sg-foot { margin-top: 11px; padding-top: 9px; border-top: 1px dashed rgba(235,175,165,.2); font-size: 10.5px; color: #9d7578; line-height: 1.6; }
+  .sg-item .sg-hd { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; border-radius: 6px; padding: 1px 4px; margin: -1px -4px; width: fit-content; }
+  .sg-item .sg-hd:hover { background: rgba(255,255,255,.05); }
+  .sg-arr { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 5px; border: 1px solid rgba(219,185,127,.4); color: #e8cfa0; font-size: 9px; transition: transform .18s; }
+  .sg-item.open .sg-arr { transform: rotate(90deg); background: rgba(219,185,127,.16); }
+  .sg-body { display: none; }
+  .sg-item.open .sg-body { display: block; }
+  .sg-item .sg-note { grid-column: auto; }
   .sg-no.etc { width: auto; white-space: nowrap; padding: 0 7px; font-size: 10.5px; background: linear-gradient(140deg, #d9c6a3, #a88c5a); }
   .sg-item.etc { grid-template-columns: auto 1fr; margin-top: 13px; padding-top: 12px; border-top: 1px dashed rgba(235,175,165,.2); }
   .dz-tags { display: flex; justify-content: center; gap: 7px; margin-top: 14px; flex-wrap: wrap; }
@@ -781,22 +788,26 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       </div>
       <div class="up-rule"></div>
       <div class="set-guide">
-        <div class="sg-head">가져올 파일 · NEIS</div>
+        <div class="sg-head">가져올 파일 · NEIS에서 다운 받는 법</div>
         <div class="sg-item"><span class="sg-no">1</span><div>
-          <div class="sg-title">과목별 세특</div>
-          <div class="sg-path"><span>교과담임</span><i>›</i><span>성적처리</span><i>›</i><span>과목별세부능력및특기사항</span><i>›</i><span class="last">엑셀내려받기</span></div></div>
-          <div class="sg-note">받은 엑셀 파일을 아래에 그대로 올리기</div></div>
+          <div class="sg-hd" onclick="this.closest('.sg-item').classList.toggle('open')"><span class="sg-title">과목별 세부특기사항</span><span class="sg-arr">▶</span></div>
+          <div class="sg-body">
+            <div class="sg-path"><span>교과담임</span><i>›</i><span>성적처리</span><i>›</i><span>과목별세부능력및특기사항</span><i>›</i><span class="last">엑셀내려받기</span></div>
+            <div class="sg-note">받은 엑셀 파일을 아래에 그대로 올리기</div></div></div></div>
         <div class="sg-item"><span class="sg-no">2</span><div>
-          <div class="sg-title">창의적 체험활동</div>
-          <div class="sg-path"><span>학급담임</span><i>›</i><span>학생생활</span><i>›</i><span>창의적체험활동</span><i>›</i><span>자율 자치활동관리</span><i>›</i><span>학생부자료기록</span><i>›</i><span class="last">엑셀내려받기</span></div></div>
-          <div class="sg-note">받은 엑셀 파일을 아래에 그대로 올리기</div></div>
+          <div class="sg-hd" onclick="this.closest('.sg-item').classList.toggle('open')"><span class="sg-title">창의적 체험활동</span><span class="sg-arr">▶</span></div>
+          <div class="sg-body">
+            <div class="sg-path"><span>학급담임</span><i>›</i><span>학생생활</span><i>›</i><span>창의적체험활동</span><i>›</i><span>자율 자치활동관리</span><i>›</i><span>학생부자료기록</span><i>›</i><span class="last">엑셀내려받기</span></div>
+            <div class="sg-note">받은 엑셀 파일을 아래에 그대로 올리기</div></div></div></div>
         <div class="sg-item"><span class="sg-no">3</span><div>
-          <div class="sg-title">행동특성 및 종합의견</div>
-          <div class="sg-path"><span>학급담임</span><i>›</i><span>학생생활</span><i>›</i><span>행동특성및종합의견</span><i>›</i><span>조회</span><i>›</i><span class="last">엑셀내려받기</span></div></div>
-          <div class="sg-note">받은 엑셀 파일을 아래에 그대로 올리기</div></div>
+          <div class="sg-hd" onclick="this.closest('.sg-item').classList.toggle('open')"><span class="sg-title">행동특성 및 종합의견</span><span class="sg-arr">▶</span></div>
+          <div class="sg-body">
+            <div class="sg-path"><span>학급담임</span><i>›</i><span>학생생활</span><i>›</i><span>행동특성및종합의견</span><i>›</i><span>조회</span><i>›</i><span class="last">엑셀내려받기</span></div>
+            <div class="sg-note">받은 엑셀 파일을 아래에 그대로 올리기</div></div></div></div>
         <div class="sg-item etc"><span class="sg-no etc">기타</span><div>
-          <div class="sg-title">창체 다이어리에서 받은 파일 검사하기</div></div>
-          <div class="sg-note"><b>NEIS에 올리기 전에</b> 미리 점검할 때 · 창체 다이어리에서 내려받은 엑셀을 아래에 그대로 올리기</div></div>
+          <div class="sg-hd" onclick="this.closest('.sg-item').classList.toggle('open')"><span class="sg-title">창체 다이어리에서 받은 파일 검사하기</span><span class="sg-arr">▶</span></div>
+          <div class="sg-body">
+            <div class="sg-note"><b>NEIS에 올리기 전에</b> 미리 점검할 때 · 창체 다이어리에서 내려받은 엑셀을 아래에 그대로 올리기</div></div></div></div>
         <div class="sg-foot">여러 파일을 한 번에 올려도 종류는 자동으로 구분됩니다</div>
       </div>
       <div class="dropzone" id="dropzone">
