@@ -1482,7 +1482,7 @@ const NEISCheck = (() => {
       const name = r.findIndex(t => t === '성명' || t === '이름'), num = r.findIndex(t => t === '번호');
       if (area === -1 || body === -1 || name === -1 || num === -1) continue;
       return { hi: i, C: { area, body, name, num, grade: r.findIndex(t => t === '학년'), klass: r.findIndex(t => t === '반'),
-        hope: r.findIndex(t => t === '희망분야'), club: r.findIndex(t => t === '동아리명' || t === '부서명' || t === '동아리') } };
+        hope: r.findIndex(t => t === '희망분야'), club: r.findIndex((t, k) => k !== area && /동아리|부서/.test(t.replace(/_x000D_/gi, ''))) } };
     }
     return null;
   }
@@ -1507,9 +1507,10 @@ const NEISCheck = (() => {
       const st = map.get(key);
       if (C.hope >= 0 && cs(row[C.hope])) st.hope = cs(row[C.hope]);
       const body = cs(row[C.body]).replace(/\r\n?/g, '\n');
-      if (!body) { st.blanks.push({ type: kind.type, label: kind.label }); continue; }
+      const clubV = (C.club >= 0 && kind.label === '동아리활동') ? cs(row[C.club]).replace(/_x000D_/gi, '').trim() : '';
+      if (!body) { st.blanks.push(clubV ? { type: kind.type, label: kind.label, club: clubV } : { type: kind.type, label: kind.label }); continue; }
       const en = { type: kind.type, subject: kind.label, label: kind.label, body, bytes: neisBytes(body) };
-      if (C.club >= 0 && cs(row[C.club])) en.club = cs(row[C.club]);
+      if (clubV) en.club = clubV;
       st.entries.push(en);
     }
     const students = order.map(k => map.get(k));
@@ -1804,7 +1805,7 @@ const NEISCheck = (() => {
       const st = map.get(key);
       const body = cs(row[C.body]).replace(/\r\n?/g, '\n');
       const semV = C.sem >= 0 ? int(row[C.sem]) : null;
-      if (!body) { if (kind.type !== '교과') st.blanks.push({ type: kind.type, label: kind.label }); continue; }
+      if (!body) { if (kind.type !== '교과') st.blanks.push(kind.club ? { type: kind.type, label: kind.label, club: kind.club } : { type: kind.type, label: kind.label }); continue; }
       const en = { type: kind.type, subject: kind.label, label: kind.label, body, bytes: neisBytes(body), fromDiary: true };
       if (semV) en.sem = semV;
       if (kind.club) en.club = kind.club;
@@ -2641,7 +2642,7 @@ function ctxHl(x) {
   return esc(t).replace(/\u0001(\d+)\u0002/g, (_, i) => `<mark class="${toks[i][1]}">${esc(toks[i][0])}</mark>`);
 }
 function matPred(m) {
-  if (m.norm === '__cc__') return en => en.type === '창체';
+  if (m.norm === '__cc__') return m.club ? (en => en.type === '창체' && en.club === m.club) : (en => en.type === '창체' && !en.club);
   if (m.norm === '__ht__') return en => en.type === '행특';
   if (m.norm === '__vol__') return en => en.type === '봉사';
   return en => en.type === '교과' && en.subject && (m.aliases ? m.aliases.has(NEISCheck.normSubject(en.subject)) : NEISCheck.normSubject(en.subject) === m.norm);
@@ -2657,7 +2658,7 @@ function matIssues(m) {
     ty: r.typos.filter(x => p(x.entry) && cOk(x.st)),
     end: r.ending.filter(x => p(x.entry) && cOk(x.st)),
     sim: r.similarity.filter(x => p(x.a.entry) && (cOk(x.a.st) || cOk(x.b.st))),
-    blanks: blType ? state.students.filter(cOk).flatMap(st => (st.blanks || []).filter(b => b.type === blType).map(b => ({ st, b }))) : []
+    blanks: blType ? state.students.filter(cOk).flatMap(st => (st.blanks || []).filter(b => b.type === blType && (blType !== '창체' || (m.club ? b.club === m.club : !b.club))).map(b => ({ st, b }))) : []
   };
 }
 function clsCompress(classes) {
@@ -2789,15 +2790,28 @@ function buildMats() {
       mats.push(m);
     }
   }
-  const ccGroups = new Map();
+  const ccGroups = new Map(), clubGroups = new Map();
   for (const st of state.students) {
-    if (!(st.entries.some(e => e.type === '창체') || (st.blanks || []).some(b => b.type === '창체'))) continue;
+    for (const x of [...st.entries, ...(st.blanks || [])]) if (x.type === '창체' && x.club) {
+      if (!clubGroups.has(x.club)) clubGroups.set(x.club, { studs: new Set(), classes: new Set(), writers: new Set() });
+      const cg = clubGroups.get(x.club);
+      cg.studs.add(st); if (st.classCode) cg.classes.add(st.classCode); if (x.body) cg.writers.add(st.sid);
+    }
+    const isCls = x => x.type === '창체' && !x.club;
+    if (!(st.entries.some(isCls) || (st.blanks || []).some(isCls))) continue;
     const cc = st.classCode || '?';
     if (!ccGroups.has(cc)) ccGroups.set(cc, { studs: [], areas: new Set() });
     const g = ccGroups.get(cc);
     g.studs.push(st);
-    st.entries.filter(e => e.type === '창체').forEach(e => g.areas.add(e.label));
-    (st.blanks || []).filter(b => b.type === '창체').forEach(b => g.areas.add(b.label));
+    st.entries.filter(isCls).forEach(e => g.areas.add(e.label));
+    (st.blanks || []).filter(isCls).forEach(b => g.areas.add(b.label));
+  }
+  for (const [club, cg] of clubGroups) {
+    const studs = [...cg.studs].sort((a, b) => (a.classCode || '').localeCompare(b.classCode || '') || a.num - b.num);
+    const tch = new Set();
+    if (state.setting && state.setting.clubs) for (const st of studs) { const c = state.setting.clubs[st.sid]; if (c && c.teacher) tch.add(c.teacher); }
+    mats.push({ kind: '창의적 체험활동', cls: 'cc', name: club, norm: '__cc__', club, clubStuds: studs,
+      classes: cg.classes, writers: cg.writers, areasList: ['동아리활동'], teachers: tch });
   }
   for (const [cc, g] of ccGroups) {
     mats.push({ kind: '창의적 체험활동', cls: 'cc', name: '창체영역', norm: '__cc__',
@@ -2849,7 +2863,7 @@ function buildMats() {
     return ca.localeCompare(cb) || (rank(a) - rank(b)) || a.name.localeCompare(b.name);
   });
   for (const m of mats) {
-    m.classStuds = state.students.filter(st => m.classes.size === 0 || m.classes.has(st.classCode));
+    m.classStuds = m.club ? m.clubStuds : state.students.filter(st => m.classes.size === 0 || m.classes.has(st.classCode));
     m.total = m.classStuds.length;
     // 편제·명단 기준 학생 수 합 (모르는 반은 자료 인원으로 보충)
     if (m.clsInfo && m.clsInfo.size) {
@@ -2914,7 +2928,7 @@ function renderDash() {
     }
     const missN = (m.missCls || []).length;
     const meta = m.norm === '__cc__'
-      ? `${(m.areasList || []).join(' · ')}${m.iss.blanks.length ? ' · 미작성 <b>' + m.iss.blanks.length + '명</b>' : ''}`
+      ? `${m.club ? '동아리활동 · 학생 ' + m.clubStuds.length + '명' : (m.areasList || []).join(' · ')}${m.iss.blanks.length ? ' · 미작성 <b>' + m.iss.blanks.length + '명</b>' : ''}`
       : (m.norm === '__ht__' ? `학생 ${m.total}명`
         : (m.norm === '__vol__' ? `학생 <b>${m.volStuds}</b>명 · 기록 <b>${m.volActs}</b>건`
         : `학생 ${m.pyEnrolled || m.total}명 · 작성 <b${missN ? ' class="miss"' : ''}>${m.writers.size}명</b>${missN ? ` · 반 ${m.classes.size - missN}/${m.classes.size}` : ''}`));
@@ -3035,23 +3049,23 @@ function renderDash() {
     const ccAgg = new Map();
     for (const st of state.students) {
       for (const en of st.entries) if (en.type === '창체') {
-        const k = (st.classCode || '?') + '|' + en.label;
-        if (!ccAgg.has(k)) ccAgg.set(k, { classCode: st.classCode, area: en.label, done: 0, total: 0 });
+        const k = en.club ? 'club|' + en.club : (st.classCode || '?') + '|' + en.label;
+        if (!ccAgg.has(k)) ccAgg.set(k, { classCode: st.classCode, area: en.label, club: en.club, done: 0, total: 0 });
         ccAgg.get(k).done++; ccAgg.get(k).total++;
       }
       for (const bl of (st.blanks || [])) if (bl.type === '창체') {
-        const k = (st.classCode || '?') + '|' + bl.label;
-        if (!ccAgg.has(k)) ccAgg.set(k, { classCode: st.classCode, area: bl.label, done: 0, total: 0 });
+        const k = bl.club ? 'club|' + bl.club : (st.classCode || '?') + '|' + bl.label;
+        if (!ccAgg.has(k)) ccAgg.set(k, { classCode: st.classCode, area: bl.label, club: bl.club, done: 0, total: 0 });
         ccAgg.get(k).total++;
       }
     }
     if (ccAgg.size) {
-      const rows = [...ccAgg.values()].sort((a, b) => (a.classCode || '').localeCompare(b.classCode || '') || a.area.localeCompare(b.area));
+      const rows = [...ccAgg.values()].sort((a, b) => (a.club ? 1 : 0) - (b.club ? 1 : 0) || (a.club || '').localeCompare(b.club || '') || (a.classCode || '').localeCompare(b.classCode || '') || a.area.localeCompare(b.area));
       html += `<div class="shead"><span class="tick"></span><h2>창체 영역별 작성 현황</h2><span class="note">자율·자치 / 동아리 / 진로 — 내용 작성 여부 기준</span><span class="line"></span></div>
         <div class="rate-table">` + rows.map(s => {
         const pct = s.total ? Math.round(s.done / s.total * 100) : 0;
         return `<div class="rate-row">
-          <span class="r-name">${fmtClass(s.classCode)} · ${esc(s.area)}</span>
+          <span class="r-name">${s.club ? esc(s.club) : fmtClass(s.classCode) + ' · ' + esc(s.area)}</span>
           <div class="rate-bar"><i class="${pct === 100 ? 'full' : (pct === 0 ? 'zero' : '')}" style="width:${Math.max(pct, 2)}%"></i></div>
           <span class="r-num">${s.done}/${s.total}명</span>
           <span class="r-teacher"></span>
@@ -3160,6 +3174,7 @@ function renderMatDetail(m) {
   const areaViews = {};
   if (m.norm === '__cc__') {
     // 창체: 자율·자치 / 동아리 / 진로 영역별 구획
+    const ccP = matPred(m);
     const ORDER = ['자율', '동아리', '진로'];
     const areas = [...new Set([...(m.areasList || []), ...m.iss.blanks.map(x => x.b.label)])];
     areas.sort((a, b) => {
@@ -3176,7 +3191,7 @@ function renderMatDetail(m) {
         sim: m.iss.sim.filter(x => x.a.entry.label === area),
         blanks: m.iss.blanks.filter(x => x.b.label === area),
       };
-      const written = m.classStuds.filter(st => st.entries.some(e => e.type === '창체' && e.label === area)).length;
+      const written = m.classStuds.filter(st => st.entries.some(e => ccP(e) && e.label === area)).length;
       const isJinro = area.includes('진로');
       const g12 = [...m.classes].every(cc => +cc[0] <= 2) && m.classes.size > 0;
       html += `<div class="area"><span class="nm">${esc(area)}${isJinro ? `<small>상한 ${g12 ? '1,500' : '2,100'}B</small>` : ''}</span>
@@ -3186,7 +3201,7 @@ function renderMatDetail(m) {
       let simNote = '';
       if (!items.length) {
         // 지적이 없을 때: 반 내 최고 유사도까지 함께 안내 (기준 35% 미만이면 양호)
-        const ws = m.classStuds.map(st => st.entries.find(e => e.type === '창체' && e.label === area)).filter(Boolean);
+        const ws = m.classStuds.map(st => st.entries.find(e => ccP(e) && e.label === area)).filter(Boolean);
         if (ws.length >= 2) {
           const tgs = ws.map(en => NEISCheck.trigrams(NEISCheck.normText(en.body)));
           let mx = 0;
@@ -3200,9 +3215,9 @@ function renderMatDetail(m) {
       html += items.length ? items.join('') : `<div class="ok-line">✓ ${esc(area)}에서는 지적 사항이 없습니다${simNote}</div>`;
       // 기재 내용 보기 (작성 학생별 본문 + 바이트 막대)
       const writers = m.classStuds
-        .map(st => ({ st, en: st.entries.find(e => e.type === '창체' && e.label === area) }))
+        .map(st => ({ st, en: st.entries.find(e => ccP(e) && e.label === area) }))
         .filter(x => x.en)
-        .sort((a, b) => (a.st.num || 0) - (b.st.num || 0));
+        .sort((a, b) => (m.club ? (a.st.classCode || '').localeCompare(b.st.classCode || '') : 0) || (a.st.num || 0) - (b.st.num || 0));
       if (writers.length) {
         const aid = 'aview-' + Object.keys(areaViews).length;
         areaViews[aid] = writers;
@@ -3343,7 +3358,7 @@ function renderMatDetail(m) {
         const pct = Math.min(100, en.bytes / cap * 100);
         const over = en.bytes > cap;
         return `<div class="stu-entry">
-          <div class="h"><b>${stuLabel(st)}</b>
+          <div class="h"><b>${en.club ? fmtClass(st.classCode) + ' ' : ''}${stuLabel(st)}</b>
             <span class="sbar"><i class="${over ? 'overb' : ''}" style="width:${pct.toFixed(1)}%"></i></span>
             <span class="byt">${en.bytes.toLocaleString()} / ${cap.toLocaleString()}B</span>
             <span class="st2 ${over ? 'bad' : 'ok'}">${over ? (en.bytes - cap).toLocaleString() + 'B 초과' : '✓'}</span></div>
