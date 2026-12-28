@@ -1473,7 +1473,52 @@ const NEISCheck = (() => {
   /* ---------- 창의적체험활동 파일 파싱 ---------- */
   // 2단 헤더: [번호|성명|학년|창의적체험활동] + [영역|시간|특기사항]
   // 학생 행 아래에 영역 행이 이어지고, 특기사항만 있는 행은 직전 영역의 텍스트 연속(페이지 절단 포함)
+  // 학생부자료기록 → 엑셀내려받기 형식: [영역 구분|학년도|학년|반|번호|학생개인번호|성명|특기사항|(희망분야)] 한 줄이 한 학생
+  function findCcFlatHeader(rows) {
+    const cs = v => v == null ? '' : String(v).replace(/\s/g, '');
+    for (let i = 0; i < Math.min(rows.length, 10); i++) {
+      const r = (rows[i] || []).map(cs);
+      const area = r.findIndex(t => t === '영역구분'), body = r.findIndex(t => t === '특기사항');
+      const name = r.findIndex(t => t === '성명' || t === '이름'), num = r.findIndex(t => t === '번호');
+      if (area === -1 || body === -1 || name === -1 || num === -1) continue;
+      return { hi: i, C: { area, body, name, num, grade: r.findIndex(t => t === '학년'), klass: r.findIndex(t => t === '반'),
+        hope: r.findIndex(t => t === '희망분야'), club: r.findIndex(t => t === '동아리명' || t === '부서명' || t === '동아리') } };
+    }
+    return null;
+  }
+  function parseChangcheFlat(rows, h) {
+    const { hi, C } = h;
+    const cs = v => v == null ? '' : String(v).trim();
+    const int = v => { const n = parseInt(cs(v).replace(/[^\d]/g, ''), 10); return Number.isFinite(n) ? n : null; };
+    const map = new Map(), order = [];
+    for (let i = hi + 1; i < rows.length; i++) {
+      const row = rows[i] || [];
+      const name = cs(row[C.name]), num = int(row[C.num]);
+      if (!name || num == null) continue;
+      const grade = C.grade >= 0 ? int(row[C.grade]) : null, klass = C.klass >= 0 ? int(row[C.klass]) : null;
+      const kind = diaryKindOf(cs(row[C.area]).replace(/_?특기사항$/, ''), grade);
+      if (!kind) continue;
+      const classCode = grade != null && klass != null ? `${grade}${klass}` : null;
+      const key = `${classCode || '?'}|${num}|${name}`;
+      if (!map.has(key)) {
+        map.set(key, { grade, klass, num, name, classCode, sid: classCode != null ? `${classCode}${String(num).padStart(2, '0')}` : null, entries: [], blanks: [], hope: null });
+        order.push(key);
+      }
+      const st = map.get(key);
+      if (C.hope >= 0 && cs(row[C.hope])) st.hope = cs(row[C.hope]);
+      const body = cs(row[C.body]).replace(/\r\n?/g, '\n');
+      if (!body) { st.blanks.push({ type: kind.type, label: kind.label }); continue; }
+      const en = { type: kind.type, subject: kind.label, label: kind.label, body, bytes: neisBytes(body) };
+      if (C.club >= 0 && cs(row[C.club])) en.club = cs(row[C.club]);
+      st.entries.push(en);
+    }
+    const students = order.map(k => map.get(k));
+    for (const st of students) st.blanks = st.blanks.filter(b => !st.entries.some(e => e.type === b.type && e.label === b.label));
+    return students;
+  }
   function parseChangche(rows) {
+    const flat = findCcFlatHeader(rows);
+    if (flat) return parseChangcheFlat(rows, flat);
     const cellStr = v => v == null ? '' : String(v);
     let curClass = null;
     let cols = null; // { numCol, nameCol, areaCol, hourCol, bodyCol }
@@ -2348,6 +2393,7 @@ function classifyWb(sheets) {
       if (joined.includes('행동특성') || joined.includes('행 동 특 성')) return 'haengteuk';
       if (joined.includes('세부능력')) return 'setuk';
       const nr = (row || []).map(v => v == null ? '' : String(v).replace(/\s/g, ''));
+      if (nr.includes('영역구분') && nr.includes('특기사항')) return 'changche';
       if (nr.includes('활동내용') && nr.some(x => x.includes('주관기관'))) return 'volunteer';
       if (nr.some(x => /학번$/.test(x)) && (nr.includes('이름') || nr.includes('성명'))) return 'roster';
       if ((nr.includes('구학번') || nr.includes('신학번') || (nr.includes('신반') && nr.includes('신번'))) && (nr.includes('이름') || nr.includes('성명'))) return 'roster';
